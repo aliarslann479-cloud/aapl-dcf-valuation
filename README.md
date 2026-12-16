@@ -41,6 +41,7 @@ About three quarters of the value comes from the terminal value, so long-run ass
 3. **Terminal value:** Gordon growth formula on the year-five cash flow.
 4. **Equity value:** enterprise value plus cash and securities, minus debt.
 5. **Reverse DCF:** solve for the input that makes the value equal the market price.
+6. **Sensitivity:** two tables, one for WACC and terminal growth, one for revenue growth and FCF margin.
 
 The equity risk premium is close to the implied premium that [Aswath Damodaran](https://pages.stern.nyu.edu/~adamodar/New_Home_Page/datafile/histimpl.html) estimated for the S&P 500 in 2026.
 
@@ -64,4 +65,5 @@ Scenarios and assumptions are at the top of `dcf_valuation.py`. Market data chan
 - One constant margin is used for all five years.
 - Cash flows are discounted as if received at the end of each year.
 - Basic shares outstanding are used, and future buybacks are not modelled.
+- Yahoo Finance free cash flow includes interest received and paid, so it is not strictly unlevered. Cash, securities and debt are also adjusted separately, which counts some interest twice.
 - Yahoo Finance data is unofficial and may differ from company filings.

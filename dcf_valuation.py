@@ -7,6 +7,8 @@ what the market price implies (a "reverse DCF").
 Author: Ali Arslan
 """
 
+from datetime import date
+
 import matplotlib.pyplot as plt
 import pandas as pd
 import yfinance as yf
@@ -68,6 +70,8 @@ def fetch_data():
         "risk_free": float(treasury.iloc[-1]) / 100,
         "history": history,
         "revenue": history["revenue"].iloc[-1],
+        "retrieved": date.today(),
+        "fiscal_year_end": history.index[-1].date(),
         "debt": row(balance, "Total Debt").iloc[0],
         "cash": row(balance, "Cash Cash Equivalents And Short Term Investments").iloc[0],
         "securities": row(balance, "Investments And Advances").iloc[0],
@@ -149,7 +153,9 @@ def reverse_dcf(data, wacc):
 def print_report(data, wacc, results, implied):
     bn = 1e9
     history = data["history"]
-    print(f"\nDCF valuation: {TICKER}\n")
+    print(f"\nDCF valuation: {TICKER}")
+    print(f"Data: Yahoo Finance, retrieved {data['retrieved']}; "
+          f"latest fiscal year ended {data['fiscal_year_end']}\n")
     print("History (fiscal years)")
     print("  Year   Revenue   Growth   FCF margin after SBC")
     growth = history["revenue"].pct_change()
@@ -193,6 +199,27 @@ def print_sensitivity(data, wacc):
         print(f"  {w:6.2%} {cells}")
 
 
+def operating_sensitivity(data, wacc):
+    """Value per share when base case growth and margin are shifted up or down."""
+    base = SCENARIOS["Base"]
+    steps = (-0.02, -0.01, 0, 0.01, 0.02)
+    return {
+        growth_step: {
+            base["margin"] + margin_step: value(
+                data, wacc, [g + growth_step for g in base["growth"]],
+                base["margin"] + margin_step, base["terminal_growth"])["per_share"]
+            for margin_step in steps
+        }
+        for growth_step in steps
+    }
+
+def print_operating_sensitivity(data, wacc):
+    table = operating_sensitivity(data, wacc)
+    print("\nValue per share by change in yearly revenue growth (rows) and FCF margin (columns)")
+    print("  Growth  " + "".join(f"{margin:>10.0%}" for margin in table[0]))
+    for step, cells in table.items():
+        print(f"  {step * 100:+3.0f} pts " + "".join(f"{v:>10.2f}" for v in cells.values()))
+
 def plot(data, wacc, results):
     fig, (left, right) = plt.subplots(1, 2, figsize=(13, 5))
     history = data["history"]
@@ -234,6 +261,7 @@ def main():
     results = {name: value(data, wacc, **inputs) for name, inputs in SCENARIOS.items()}
     print_report(data, wacc, results, reverse_dcf(data, wacc))
     print_sensitivity(data, wacc)
+    print_operating_sensitivity(data, wacc)
     plot(data, wacc, results)
 
 
